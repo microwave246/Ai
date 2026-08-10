@@ -42,16 +42,30 @@ export function parseReceiptText(text: string): OcrResult {
 
 function extractStore(lines: string[]): string | null {
   for (const line of lines) {
-    // Skip lines that are mostly digits/punctuation (phone numbers, addresses, dates)
-    const letters = line.replace(/[^a-zA-Z]/g, '');
-    if (letters.length >= 3) {
-      return line.replace(/[*#_]+/g, '').trim().slice(0, 60);
+    const cleaned = line.replace(/[*#_~|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const nonSpace = cleaned.replace(/\s/g, '');
+    if (nonSpace.length === 0) continue;
+
+    // A store name line should be mostly letters, not digits/symbols/barcode
+    // noise (which is common on the first few lines of a low-quality scan).
+    const letters = cleaned.replace(/[^a-zA-Z]/g, '');
+    const letterRatio = letters.length / nonSpace.length;
+    if (letters.length >= 3 && letterRatio >= 0.6) {
+      return cleaned.slice(0, 60);
     }
   }
   return null;
 }
 
-const MONEY = /\$?\s?(\d{1,4}\.\d{2})\b/g;
+// Matches amounts in either decimal convention: "14.87", "1,234.56", "1.234,56".
+const MONEY = /(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})\b/g;
+
+function normalizeAmount(raw: string): number {
+  const decimalIndex = Math.max(raw.lastIndexOf(','), raw.lastIndexOf('.'));
+  const intPart = raw.slice(0, decimalIndex).replace(/[.,]/g, '');
+  const decPart = raw.slice(decimalIndex + 1);
+  return Number(`${intPart}.${decPart}`);
+}
 
 function extractAmount(lines: string[]): number | null {
   const totalKeywords = /\b(total|amount due|balance due|grand total)\b/i;
@@ -61,16 +75,16 @@ function extractAmount(lines: string[]): number | null {
     if (totalKeywords.test(line) && !subtotalKeywords.test(line)) {
       const match = [...line.matchAll(MONEY)];
       if (match.length > 0) {
-        return Number(match[match.length - 1][1]);
+        return normalizeAmount(match[match.length - 1][1]);
       }
     }
   }
 
-  // Fallback: largest dollar amount anywhere on the receipt
+  // Fallback: largest amount anywhere on the receipt
   let max: number | null = null;
   for (const line of lines) {
     for (const match of line.matchAll(MONEY)) {
-      const value = Number(match[1]);
+      const value = normalizeAmount(match[1]);
       if (max === null || value > max) max = value;
     }
   }
@@ -95,16 +109,47 @@ const DATE_PATTERNS: { regex: RegExp; toKey: (m: RegExpMatchArray) => string | n
   },
 ];
 
+const DATE_LABEL = /\b(date|purchased|sold|trans(?:action)?)\b/i;
+
 function extractDate(lines: string[]): string | null {
   const today = new Date();
+
+  // Tier 1: a date pattern on a line that's actually labeled as a date —
+  // high confidence.
   for (const line of lines) {
-    for (const { regex, toKey } of DATE_PATTERNS) {
-      const match = line.match(regex);
-      if (match) {
-        const key = toKey(match);
-        if (key && isPlausibleReceiptDate(key, today)) return key;
-      }
+    if (!DATE_LABEL.test(line)) continue;
+    const key = findDateInLine(line, today);
+    if (key) return key;
+  }
+
+  // Tier 2: an unlabeled date pattern, but only if it's essentially the
+  // whole line. Product codes, barcodes, and lot numbers can accidentally
+  // match a date shape (e.g. "2025 2 09 1 8C0000"), so only trust a bare
+  // match when there's little else on the line to be a false positive.
+  for (const line of lines) {
+    const key = findDateInLine(line, today, { requireIsolated: true });
+    if (key) return key;
+  }
+
+  return null;
+}
+
+function findDateInLine(
+  line: string,
+  today: Date,
+  { requireIsolated = false }: { requireIsolated?: boolean } = {},
+): string | null {
+  for (const { regex, toKey } of DATE_PATTERNS) {
+    const match = line.match(regex);
+    if (!match) continue;
+
+    if (requireIsolated) {
+      const remainder = line.replace(match[0], '').replace(/[^a-zA-Z0-9]/g, '');
+      if (remainder.length > 4) continue;
     }
+
+    const key = toKey(match);
+    if (key && isPlausibleReceiptDate(key, today)) return key;
   }
   return null;
 }

@@ -25,7 +25,7 @@ export function PhotoInput({ photo, onChange }: PhotoInputProps) {
           onClick={() => inputRef.current?.click()}
         >
           <img src={previewUrl} alt="Receipt preview" className="photo-preview" />
-          <span className="photo-preview-overlay">Retake</span>
+          <span className="photo-preview-overlay">Change</span>
         </button>
       ) : (
         <button
@@ -41,7 +41,6 @@ export function PhotoInput({ photo, onChange }: PhotoInputProps) {
         ref={inputRef}
         type="file"
         accept="image/*"
-        capture="environment"
         onChange={handleFile}
         className="photo-input-hidden"
       />

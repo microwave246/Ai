@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { PhotoInput } from './PhotoInput';
 import { addDaysToKey, todayKey } from '../utils/date';
+import { scanReceipt } from '../ocr';
 import type { Receipt } from '../types';
 
 interface ReceiptFormProps {
@@ -26,6 +27,28 @@ export function ReceiptForm({ initial, onSave, onCancel }: ReceiptFormProps) {
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [photo, setPhoto] = useState<Blob | null>(initial?.photo ?? null);
   const [error, setError] = useState('');
+  const [scanning, setScanning] = useState(false);
+
+  const handlePhotoChange = async (blob: Blob) => {
+    setPhoto(blob);
+    if (initial) return; // don't auto-overwrite fields while editing
+
+    setScanning(true);
+    try {
+      const result = await scanReceipt(blob);
+      if (result.store) setStore((current) => current || result.store!);
+      if (result.amount !== null) {
+        setAmount((current) => current || String(result.amount));
+      }
+      if (result.date) {
+        setPurchaseDate((current) => (current === todayKey() ? result.date! : current));
+      }
+    } catch {
+      // OCR is a convenience; fall back to manual entry silently
+    } finally {
+      setScanning(false);
+    }
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -57,7 +80,8 @@ export function ReceiptForm({ initial, onSave, onCancel }: ReceiptFormProps) {
 
   return (
     <form className="receipt-form" onSubmit={handleSubmit}>
-      <PhotoInput photo={photo} onChange={setPhoto} />
+      <PhotoInput photo={photo} onChange={handlePhotoChange} />
+      {scanning && <p className="scan-status">Scanning receipt for details…</p>}
 
       <label className="form-field">
         <span>Store</span>

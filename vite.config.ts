@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: '/Ai/',
   plugins: [
     react(),
     VitePWA({
@@ -16,7 +17,8 @@ export default defineConfig({
         theme_color: '#7c1fd6',
         background_color: '#16171d',
         display: 'standalone',
-        start_url: '/',
+        start_url: '/Ai/',
+        scope: '/Ai/',
         icons: [
           {
             src: 'pwa-192.png',

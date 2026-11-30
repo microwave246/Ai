@@ -82,7 +82,7 @@ export function Setup({
           </div>
         </div>
         <button className="btn primary lg" disabled={!!opponent && !online} onClick={() => onStart({ category, difficulty, amount })}>
-          {opponent ? (online ? 'Send challenge ⚔️' : 'Friend went offline') : 'Start quiz'}
+          {opponent ? (online ? 'Send challenge' : 'Friend went offline') : 'Start quiz'}
         </button>
       </div>
     </div>

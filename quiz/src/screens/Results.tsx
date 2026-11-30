@@ -66,7 +66,9 @@ export function Results({ outcome, me, opponent, opponentOnline, onRematch, onHo
           <div className="big-score">
             <CountUp value={myScore} duration={1200} />
           </div>
-          <div className="muted">points</div>
+          <div className="muted small">
+            {myCorrect}/{qs.length} correct{avgMs ? ` · ${(avgMs / 1000).toFixed(1)}s avg` : ''}
+          </div>
         </div>
       ) : (
         <div className="podium">
@@ -83,21 +85,13 @@ export function Results({ outcome, me, opponent, opponentOnline, onRematch, onHo
         </div>
       )}
 
-      <div className="stats">
-        <div className="glass stat">
-          <div className="stat-value">
-            {myCorrect}/{qs.length}
-          </div>
-          <div className="stat-label">Correct</div>
-        </div>
-        <div className="glass stat">
-          <div className="stat-value">{Math.round((myCorrect / qs.length) * 100)}%</div>
-          <div className="stat-label">Accuracy</div>
-        </div>
-        <div className="glass stat">
-          <div className="stat-value">{avgMs ? `${(avgMs / 1000).toFixed(1)}s` : '—'}</div>
-          <div className="stat-label">Avg. answer</div>
-        </div>
+      <div className="results-actions">
+        <button className="btn ghost lg" onClick={onHome}>
+          Home
+        </button>
+        <button className="btn primary lg grow" disabled={!solo && !opponentOnline} onClick={onRematch}>
+          {solo ? 'Play again' : opponentOnline ? 'Rematch' : `${opponent.name} is offline`}
+        </button>
       </div>
 
       <div className="glass card">
@@ -117,22 +111,17 @@ export function Results({ outcome, me, opponent, opponentOnline, onRematch, onHo
                   </div>
                 </div>
                 <span className="bd-pts">
-                  {points(a, q) ? `+${points(a, q)}` : '0'}
-                  {!solo && <span className="muted"> / {points(theirs[i], q) ? `+${points(theirs[i], q)}` : '0'}</span>}
+                  <span>{points(a, q) ? `+${points(a, q)}` : '0'}</span>
+                  {!solo && (
+                    <span className="bd-opp">
+                      {opponent.avatar} {points(theirs[i], q) ? `+${points(theirs[i], q)}` : '0'}
+                    </span>
+                  )}
                 </span>
               </li>
             )
           })}
         </ol>
-      </div>
-
-      <div className="results-actions">
-        <button className="btn ghost lg" onClick={onHome}>
-          Home
-        </button>
-        <button className="btn primary lg grow" disabled={!solo && !opponentOnline} onClick={onRematch}>
-          {solo ? 'Play again' : opponentOnline ? 'Rematch ⚔️' : `${opponent.name} is offline`}
-        </button>
       </div>
     </div>
   )

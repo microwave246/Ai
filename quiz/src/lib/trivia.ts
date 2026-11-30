@@ -35,7 +35,6 @@ export const CATEGORIES: Category[] = [
   { id: 16, name: 'Board Games', emoji: '♟️', hue: 140 },
   { id: 29, name: 'Comics', emoji: '💥', hue: 10 },
   { id: 30, name: 'Gadgets', emoji: '📱', hue: 180 },
-  { id: 13, name: 'Musicals & Theatre', emoji: '🎭', hue: 290 },
 ]
 
 export const categoryById = (id: number) => CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0]

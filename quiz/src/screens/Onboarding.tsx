@@ -25,7 +25,7 @@ export function Onboarding({ initial, onDone, onCancel }: { initial?: Profile; o
             <br />
             <span className="grad-text">friends. Live.</span>
           </h1>
-          <p className="muted lead">Real-time trivia duels across 24 categories, with fresh questions every round.</p>
+          <p className="muted lead">Real-time trivia duels across 24 topics, with fresh questions every round.</p>
         </div>
       )}
 

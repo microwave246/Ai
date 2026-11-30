@@ -52,9 +52,9 @@ export function Home({ profile, friends, online, history, onAddFriend, onRemoveF
 
   return (
     <div className="home page-enter">
-      <section className="hero-grid">
-        <div className="glass card code-card">
-          <div className="code-card-glow" />
+      <section className="glass card code-card">
+        <div className="code-card-glow" />
+        <div className="code-main">
           <div className="eyebrow">Your friend code</div>
           <div className="friend-code" data-testid="my-code">
             {profile.code}
@@ -69,10 +69,10 @@ export function Home({ profile, friends, online, history, onAddFriend, onRemoveF
           </button>
         </div>
 
-        <div className="stats">
+        <div className="code-stats">
           <Stat label="Matches" value={played} />
-          <Stat label="Duel wins" value={wins} />
-          <Stat label="Best score" value={best.toLocaleString()} />
+          <Stat label="Wins" value={wins} />
+          <Stat label="Best" value={best.toLocaleString()} />
         </div>
       </section>
 
@@ -135,7 +135,7 @@ export function Home({ profile, friends, online, history, onAddFriend, onRemoveF
                   </button>
                 ) : (
                   <button className="btn primary sm" disabled={!isOn} onClick={() => onChallenge(f.code)}>
-                    ⚔️ Challenge
+                    Challenge
                   </button>
                 )}
               </li>
@@ -205,7 +205,7 @@ export function Home({ profile, friends, online, history, onAddFriend, onRemoveF
 
 function Stat({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="glass stat">
+    <div className="stat">
       <div className="stat-value">{value}</div>
       <div className="stat-label">{label}</div>
     </div>

@@ -250,8 +250,8 @@ export function Match({ info, me, opponent, opponentOnline, onFinish, onQuit }: 
             {index + 1}
             <span>/{questions.length}</span>
           </div>
-          <button className="quit" onClick={() => setConfirmQuit(true)} aria-label="Quit match">
-            ✕
+          <button className="quit" onClick={() => setConfirmQuit(true)}>
+            Leave
           </button>
         </div>
         {opponent ? (

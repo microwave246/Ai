@@ -426,7 +426,7 @@ export default function App() {
                     Decline
                   </button>
                   <button className="btn primary grow" onClick={() => respond(inc, true)}>
-                    Accept ⚔️
+                    Accept
                   </button>
                 </div>
               </div>

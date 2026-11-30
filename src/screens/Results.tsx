@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Avatar } from '../components/Avatar'
 import { Confetti } from '../components/Confetti'
 import { CountUp } from '../components/CountUp'
+import type { Comparison } from '../lib/online'
 import { correctCount, points, total } from '../lib/scoring'
 import { sfx } from '../lib/sound'
 import { categoryById } from '../lib/trivia'
@@ -13,11 +14,14 @@ interface Props {
   me: Profile
   opponent: Friend | null
   opponentOnline: boolean
+  /** undefined = loading, null = unavailable/not shown */
+  comparison?: Comparison | null
   onRematch: () => void
   onHome: () => void
+  onLeaderboard?: () => void
 }
 
-export function Results({ outcome, me, opponent, opponentOnline, onRematch, onHome }: Props) {
+export function Results({ outcome, me, opponent, opponentOnline, comparison, onRematch, onHome, onLeaderboard }: Props) {
   const { info, mine, theirs, opponentLeft } = outcome
   const qs = info.questions
   const myScore = total(mine, qs)
@@ -94,6 +98,16 @@ export function Results({ outcome, me, opponent, opponentOnline, onRematch, onHo
         </button>
       </div>
 
+      {onLeaderboard && comparison !== null && (
+        <CompareCard
+          comparison={comparison}
+          accuracy={myCorrect / qs.length}
+          ppq={myScore / qs.length}
+          topic={cat.name}
+          onLeaderboard={onLeaderboard}
+        />
+      )}
+
       <div className="glass card">
         <h2>Question breakdown</h2>
         <ol className="breakdown">
@@ -138,6 +152,71 @@ function PodiumSide({ p, name, score, correct, total, lead }: { p: Profile; name
       </div>
       <div className="muted small">
         {correct}/{total} correct
+      </div>
+    </div>
+  )
+}
+
+function CompareCard({
+  comparison,
+  accuracy,
+  ppq,
+  topic,
+  onLeaderboard,
+}: {
+  comparison: Comparison | undefined
+  accuracy: number
+  ppq: number
+  topic: string
+  onLeaderboard: () => void
+}) {
+  if (!comparison) {
+    return (
+      <div className="glass card compare">
+        <h2>How you compare</h2>
+        <div className="muted small">Comparing with everyone's scores…</div>
+      </div>
+    )
+  }
+  const beat = Math.round(comparison.beat * 100)
+  return (
+    <div className="glass card compare">
+      <div className="section-head">
+        <h2>How you compare</h2>
+        <button className="btn ghost sm" onClick={onLeaderboard}>
+          🏆 Leaderboard
+        </button>
+      </div>
+      <div className="beat">
+        You scored higher than <b className="grad-text">{beat}%</b> of {comparison.scope === 'topic' ? `${topic} games` : 'all games'}
+      </div>
+      <CompareBar label="Accuracy" mine={accuracy} avg={comparison.accuracy} max={1} fmt={(v) => `${Math.round(v * 100)}%`} />
+      <CompareBar label="Points per question" mine={ppq} avg={comparison.ppq} max={1000} fmt={(v) => Math.round(v).toLocaleString()} />
+      <div className="muted small">
+        Based on {comparison.games.toLocaleString()} {comparison.games === 1 ? 'game' : 'games'} played {comparison.scope === 'topic' ? `in ${topic}` : 'by everyone'}.
+      </div>
+    </div>
+  )
+}
+
+function CompareBar({ label, mine, avg, max, fmt }: { label: string; mine: number; avg: number; max: number; fmt: (v: number) => string }) {
+  const pct = (v: number) => `${Math.max(2, Math.min(100, (v / max) * 100))}%`
+  return (
+    <div className="cmp">
+      <div className="cmp-label">{label}</div>
+      <div className="cmp-row">
+        <span className="cmp-who">You</span>
+        <div className="cmp-track">
+          <div className="cmp-fill mine" style={{ width: pct(mine) }} />
+        </div>
+        <span className="cmp-val">{fmt(mine)}</span>
+      </div>
+      <div className="cmp-row">
+        <span className="cmp-who muted">Average</span>
+        <div className="cmp-track">
+          <div className="cmp-fill avg" style={{ width: pct(avg) }} />
+        </div>
+        <span className="cmp-val muted">{fmt(avg)}</span>
       </div>
     </div>
   )

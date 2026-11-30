@@ -14,9 +14,10 @@ interface Props {
   onChallenge: (code: string) => void
   onSolo: (category: number) => void
   onToast: (text: string) => void
+  onLeaderboard?: () => void
 }
 
-export function Home({ profile, friends, online, history, onAddFriend, onRemoveFriend, onChallenge, onSolo, onToast }: Props) {
+export function Home({ profile, friends, online, history, onAddFriend, onRemoveFriend, onChallenge, onSolo, onToast, onLeaderboard }: Props) {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [managing, setManaging] = useState(false)
@@ -75,6 +76,17 @@ export function Home({ profile, friends, online, history, onAddFriend, onRemoveF
           <Stat label="Best" value={best.toLocaleString()} />
         </div>
       </section>
+
+      {onLeaderboard && (
+        <button className="glass board-link" onClick={onLeaderboard}>
+          <span className="board-link-icon">🏆</span>
+          <span className="grow">
+            <b>Global leaderboard</b>
+            <span className="muted small">See how your best score ranks against everyone</span>
+          </span>
+          <span className="board-link-arrow">→</span>
+        </button>
+      )}
 
       <section className="glass card">
         <div className="section-head">

@@ -3,12 +3,14 @@ import { Avatar } from './components/Avatar'
 import { Logo } from './components/Logo'
 import { Modal } from './components/Modal'
 import { net, type NetStatus } from './lib/net'
+import { compare, onlineEnabled, submitScore, type Comparison } from './lib/online'
 import { correctCount, total } from './lib/scoring'
 import { setSoundEnabled, sfx } from './lib/sound'
 import * as store from './lib/storage'
 import { categoryById, fetchQuestions } from './lib/trivia'
 import type { Friend, HistoryEntry, MatchSettings, Msg, Profile } from './lib/types'
 import { Home } from './screens/Home'
+import { Leaderboard } from './screens/Leaderboard'
 import { Match, type MatchInfo, type MatchOutcome } from './screens/Match'
 import { Onboarding } from './screens/Onboarding'
 import { Results } from './screens/Results'
@@ -20,6 +22,7 @@ type View =
   | { k: 'match'; info: MatchInfo }
   | { k: 'results'; outcome: MatchOutcome }
   | { k: 'profile' }
+  | { k: 'leaderboard' }
 
 interface Outgoing {
   id: string
@@ -50,6 +53,7 @@ export default function App() {
   const [waitingStart, setWaitingStart] = useState<{ id: string; from: string } | null>(null)
   const [loading, setLoading] = useState<string | null>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
+  const [comparisons, setComparisons] = useState<Record<string, Comparison | null>>({})
 
   const live = useRef({ profile, friends, view, outgoing, waitingStart })
   live.current = { profile, friends, view, outgoing, waitingStart }
@@ -261,6 +265,26 @@ export default function App() {
       setFriends((fs) => fs.map((f) => (f.code === o.info.opponent ? { ...f, [result]: f[result] + 1 } : f)))
     }
     setView({ k: 'results', outcome: o })
+
+    // Compare against everyone, then add this game to the global leaderboard.
+    if (onlineEnabled && profile && !o.opponentLeft) {
+      const id = o.info.id
+      const entry = {
+        player_code: profile.code,
+        name: profile.name,
+        avatar: profile.avatar,
+        color: profile.color,
+        category: o.info.settings.category,
+        score: mine,
+        correct: correctCount(o.mine, qs),
+        total: qs.length,
+        mode: o.info.opponent ? ('duel' as const) : ('solo' as const),
+      }
+      compare(entry.category, mine / qs.length)
+        .catch(() => null)
+        .then((c) => setComparisons((all) => ({ ...all, [id]: c })))
+        .finally(() => submitScore(entry).catch((e) => console.warn('Score not saved', e)))
+    }
   }
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -287,6 +311,11 @@ export default function App() {
               <i />
               {netStatus === 'online' ? 'Online' : netStatus === 'connecting' ? 'Connecting' : netStatus === 'taken' ? 'Open elsewhere' : 'Offline'}
             </span>
+            {onlineEnabled && (
+              <button className="icon-btn" onClick={() => setView({ k: 'leaderboard' })} aria-label="Leaderboard">
+                🏆
+              </button>
+            )}
             <button className="icon-btn" onClick={() => setSound((s) => !s)} aria-label={sound ? 'Mute sounds' : 'Unmute sounds'}>
               {sound ? '🔊' : '🔇'}
             </button>
@@ -318,8 +347,12 @@ export default function App() {
             onRemoveFriend={removeFriend}
             onChallenge={(c) => setView({ k: 'setup', opponent: c, category: 0 })}
             onSolo={(cat) => setView({ k: 'setup', opponent: null, category: cat })}
+            onLeaderboard={onlineEnabled ? () => setView({ k: 'leaderboard' }) : undefined}
             onToast={toast}
           />
+        )}
+        {view.k === 'leaderboard' && (
+          <Leaderboard me={profile} friendCodes={new Set(friends.map((f) => f.code))} onBack={() => setView({ k: 'home' })} />
         )}
         {view.k === 'profile' && (
           <Onboarding
@@ -358,6 +391,8 @@ export default function App() {
             me={profile}
             opponent={friendOf(view.outcome.info.opponent)}
             opponentOnline={!!view.outcome.info.opponent && online.has(view.outcome.info.opponent)}
+            comparison={onlineEnabled && !view.outcome.opponentLeft ? comparisons[view.outcome.info.id] : null}
+            onLeaderboard={onlineEnabled ? () => setView({ k: 'leaderboard' }) : undefined}
             onHome={() => setView({ k: 'home' })}
             onRematch={() => {
               const { info } = view.outcome

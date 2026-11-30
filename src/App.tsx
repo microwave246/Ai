@@ -103,6 +103,9 @@ export default function App() {
         case 'hello': {
           const p = msg.profile
           if (p.code !== from) return
+          // Answer a first hello so both sides learn each other's profile even if
+          // one of the opening messages is dropped.
+          if (!msg.reply && s.profile) net.send(from, { t: 'hello', profile: s.profile, reply: true })
           const clean = { code: from, name: String(p.name).slice(0, 18), avatar: String(p.avatar).slice(0, 8), color: Number(p.color) || 0 }
           setFriends((fs) => {
             const existing = fs.find((f) => f.code === from)

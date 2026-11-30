@@ -36,7 +36,7 @@ export interface Answer {
 }
 
 export type Msg =
-  | { t: 'hello'; profile: PublicProfile }
+  | { t: 'hello'; profile: PublicProfile; reply?: boolean }
   | { t: 'challenge'; id: string; settings: MatchSettings }
   | { t: 'challenge-reply'; id: string; accept: boolean }
   | { t: 'challenge-cancel'; id: string }

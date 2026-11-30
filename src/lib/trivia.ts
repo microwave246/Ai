@@ -62,8 +62,8 @@ interface OtdbResult {
   incorrect_answers: string[]
 }
 
-// Questions are kept moderate: medium difficulty, falling back to easy (never hard)
-// when a topic doesn't have enough medium questions.
+// Open Trivia DB's "medium" questions are often obscure, so ask for "easy"
+// (roughly pub-quiz level) and only top up with medium if a topic runs short.
 async function fromOpenTdb(category: number, amount: number): Promise<Question[]> {
   const attempt = async (difficulty: 'medium' | 'easy'): Promise<{ code: number; results: OtdbResult[] }> => {
     const p = new URLSearchParams({ amount: String(amount), type: 'multiple', encode: 'url3986', difficulty })
@@ -74,16 +74,16 @@ async function fromOpenTdb(category: number, amount: number): Promise<Question[]
     return { code: json.response_code, results: json.results ?? [] }
   }
 
-  let r = await attempt('medium')
+  let r = await attempt('easy')
   if (r.code === 5) {
     // Rate limited (1 request / 5s per IP) — wait it out once.
     await sleep(5200)
-    r = await attempt('medium')
+    r = await attempt('easy')
   }
   if (r.code === 1) {
-    // Not enough medium questions in this topic — use easy ones instead of hard.
+    // Not enough easy questions in this topic — use medium ones.
     await sleep(5200)
-    r = await attempt('easy')
+    r = await attempt('medium')
   }
   if (r.code !== 0 || r.results.length === 0) throw new Error(`OpenTDB code ${r.code}`)
 
@@ -101,14 +101,16 @@ interface TriviaApiResult {
   incorrectAnswers: string[]
 }
 
+// The Trivia API's questions are clearly worded; a mix of easy and medium keeps
+// them approachable without being trivial.
 async function fromTriviaApi(category: number, amount: number): Promise<Question[]> {
-  const p = new URLSearchParams({ limit: String(amount), difficulties: 'medium' })
+  const p = new URLSearchParams({ limit: String(amount), difficulties: 'easy,medium' })
   const alt = categoryById(category).alt
   if (category && alt) p.set('categories', alt)
   const res = await fetch(`https://the-trivia-api.com/v2/questions?${p}`)
   if (!res.ok) throw new Error(`Trivia API HTTP ${res.status}`)
   const json = (await res.json()) as TriviaApiResult[]
-  if (!Array.isArray(json) || json.length === 0) throw new Error('Trivia API empty')
+  if (!Array.isArray(json) || json.length < amount) throw new Error('Trivia API returned too few questions')
   const pretty = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   return json.map((q) => build(q.question.text, q.correctAnswer, q.incorrectAnswers, pretty(q.category), q.difficulty))
 }
@@ -120,15 +122,18 @@ export async function fetchQuestions(
   category: number,
   amount: number,
 ): Promise<{ questions: Question[]; source: Source }> {
-  try {
-    return { questions: await fromOpenTdb(category, amount), source: 'opentdb' }
-  } catch (e) {
-    console.warn('OpenTDB failed, trying The Trivia API', e)
-  }
-  try {
-    return { questions: await fromTriviaApi(category, amount), source: 'triviaapi' }
-  } catch (e) {
-    console.warn('Trivia API failed, using offline pack', e)
+  // Prefer The Trivia API where it covers the topic; Open Trivia DB covers the rest.
+  const sources: [Source, () => Promise<Question[]>][] = [
+    ['triviaapi', () => fromTriviaApi(category, amount)],
+    ['opentdb', () => fromOpenTdb(category, amount)],
+  ]
+  if (category !== 0 && !categoryById(category).alt) sources.reverse()
+  for (const [source, load] of sources) {
+    try {
+      return { questions: await load(), source }
+    } catch (e) {
+      console.warn(`${source} failed`, e)
+    }
   }
   const { OFFLINE_PACK } = await import('./offlinePack')
   const questions = shuffle(OFFLINE_PACK)

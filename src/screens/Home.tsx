@@ -154,7 +154,7 @@ export function Home({ profile, friends, online, history, onAddFriend, onRemoveF
         <div className="section-head plain">
           <div>
             <h2>Practice solo</h2>
-            <div className="muted small">Warm up on any topic. Questions are pulled fresh from Open Trivia DB.</div>
+            <div className="muted small">Warm up on any topic. Fresh questions every time.</div>
           </div>
         </div>
         <div className="cat-scroller">

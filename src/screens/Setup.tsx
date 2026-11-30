@@ -60,7 +60,7 @@ export function Setup({
 
       <div className="setup-bar glass">
         <div className="setup-opts">
-          <span className="setup-note">Medium difficulty</span>
+          <span className="setup-note">Moderate difficulty</span>
           <div className="seg" role="radiogroup" aria-label="Questions">
             {LENGTHS.map((n) => (
               <button key={n} className={n === amount ? 'on' : ''} onClick={() => setAmount(n)}>

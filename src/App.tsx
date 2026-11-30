@@ -84,7 +84,7 @@ export default function App() {
   }, [profile])
 
   const startHosting = useCallback(async (o: Outgoing) => {
-    const { questions } = await fetchQuestions(o.settings.category, o.settings.difficulty, o.settings.amount)
+    const { questions } = await fetchQuestions(o.settings.category, o.settings.amount)
     // Challenge may have been cancelled while we were fetching.
     if (live.current.outgoing?.id !== o.id) return
     if (!net.send(o.to, { t: 'start', id: o.id, settings: o.settings, questions })) {
@@ -230,7 +230,7 @@ export default function App() {
 
   const startSolo = async (settings: MatchSettings) => {
     setLoading('Fetching fresh questions…')
-    const { questions, source } = await fetchQuestions(settings.category, settings.difficulty, settings.amount)
+    const { questions, source } = await fetchQuestions(settings.category, settings.amount)
     setLoading(null)
     if (source === 'offline') toast("Couldn't reach the trivia servers — using the offline pack")
     setView({ k: 'match', info: { id: store.uid(), questions, settings, opponent: null, role: 'solo' } })
@@ -385,7 +385,7 @@ export default function App() {
                 <p className="muted">
                   {outgoing.status === 'preparing'
                     ? 'Pulling fresh questions from the trivia vault…'
-                    : `${cat.emoji} ${cat.name} · ${outgoing.settings.amount} questions · ${outgoing.settings.difficulty === 'any' ? 'any difficulty' : outgoing.settings.difficulty}`}
+                    : `${cat.emoji} ${cat.name} · ${outgoing.settings.amount} questions`}
                 </p>
                 {outgoing.status === 'preparing' ? (
                   <div className="spinner" />
@@ -419,7 +419,7 @@ export default function App() {
                   <span>{cat.emoji}</span> {cat.name}
                 </div>
                 <p className="muted">
-                  {inc.settings.amount} questions · {inc.settings.difficulty === 'any' ? 'any difficulty' : inc.settings.difficulty}
+                  {inc.settings.amount} questions
                 </p>
                 <div className="row gap full">
                   <button className="btn ghost grow" onClick={() => respond(inc, false)}>

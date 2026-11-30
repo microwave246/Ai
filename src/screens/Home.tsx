@@ -159,9 +159,15 @@ export function Home({ profile, friends, online, history, onAddFriend, onRemoveF
         </div>
         <div className="cat-scroller">
           {CATEGORIES.map((c) => (
-            <button key={c.id} className="cat-tile" style={{ ['--h' as string]: c.hue }} onClick={() => onSolo(c.id)}>
+            <button
+              key={c.id}
+              className={`cat-tile ${c.id === 0 ? 'featured' : ''}`}
+              style={{ ['--h' as string]: c.hue }}
+              onClick={() => onSolo(c.id)}
+            >
               <span className="cat-emoji">{c.emoji}</span>
               <span className="cat-name">{c.name}</span>
+              {c.id === 0 && <span className="cat-sub">Questions from every topic</span>}
             </button>
           ))}
         </div>

@@ -1,4 +1,4 @@
-import type { Difficulty, Question } from './types'
+import type { Question } from './types'
 
 export interface Category {
   id: number
@@ -11,7 +11,7 @@ export interface Category {
 
 // Category ids are Open Trivia DB's (https://opentdb.com).
 export const CATEGORIES: Category[] = [
-  { id: 0, name: 'Mixed Bag', emoji: '🎲', hue: 265 },
+  { id: 0, name: 'Mix of Everything', emoji: '🎲', hue: 265 },
   { id: 9, name: 'General Knowledge', emoji: '🧠', hue: 280, alt: 'general_knowledge' },
   { id: 17, name: 'Science & Nature', emoji: '🔬', hue: 160, alt: 'science' },
   { id: 22, name: 'Geography', emoji: '🌍', hue: 190, alt: 'geography' },
@@ -31,7 +31,6 @@ export const CATEGORIES: Category[] = [
   { id: 32, name: 'Cartoons', emoji: '🐭', hue: 100 },
   { id: 28, name: 'Vehicles', emoji: '🏎️', hue: 0 },
   { id: 26, name: 'Celebrities', emoji: '⭐', hue: 40 },
-  { id: 24, name: 'Politics', emoji: '🗳️', hue: 220 },
   { id: 16, name: 'Board Games', emoji: '♟️', hue: 140 },
   { id: 29, name: 'Comics', emoji: '💥', hue: 10 },
   { id: 30, name: 'Gadgets', emoji: '📱', hue: 180 },
@@ -63,27 +62,28 @@ interface OtdbResult {
   incorrect_answers: string[]
 }
 
-async function fromOpenTdb(category: number, difficulty: Difficulty, amount: number): Promise<Question[]> {
-  const attempt = async (withDifficulty: boolean): Promise<{ code: number; results: OtdbResult[] }> => {
-    const p = new URLSearchParams({ amount: String(amount), type: 'multiple', encode: 'url3986' })
+// Questions are kept moderate: medium difficulty, falling back to easy (never hard)
+// when a topic doesn't have enough medium questions.
+async function fromOpenTdb(category: number, amount: number): Promise<Question[]> {
+  const attempt = async (difficulty: 'medium' | 'easy'): Promise<{ code: number; results: OtdbResult[] }> => {
+    const p = new URLSearchParams({ amount: String(amount), type: 'multiple', encode: 'url3986', difficulty })
     if (category) p.set('category', String(category))
-    if (withDifficulty && difficulty !== 'any') p.set('difficulty', difficulty)
     const res = await fetch(`https://opentdb.com/api.php?${p}`)
     if (!res.ok) throw new Error(`OpenTDB HTTP ${res.status}`)
     const json = (await res.json()) as { response_code: number; results: OtdbResult[] }
     return { code: json.response_code, results: json.results ?? [] }
   }
 
-  let r = await attempt(true)
+  let r = await attempt('medium')
   if (r.code === 5) {
     // Rate limited (1 request / 5s per IP) — wait it out once.
     await sleep(5200)
-    r = await attempt(true)
+    r = await attempt('medium')
   }
-  if (r.code === 1 && difficulty !== 'any') {
-    // Not enough questions at that difficulty — relax it.
+  if (r.code === 1) {
+    // Not enough medium questions in this topic — use easy ones instead of hard.
     await sleep(5200)
-    r = await attempt(false)
+    r = await attempt('easy')
   }
   if (r.code !== 0 || r.results.length === 0) throw new Error(`OpenTDB code ${r.code}`)
 
@@ -101,11 +101,10 @@ interface TriviaApiResult {
   incorrectAnswers: string[]
 }
 
-async function fromTriviaApi(category: number, difficulty: Difficulty, amount: number): Promise<Question[]> {
-  const p = new URLSearchParams({ limit: String(amount) })
+async function fromTriviaApi(category: number, amount: number): Promise<Question[]> {
+  const p = new URLSearchParams({ limit: String(amount), difficulties: 'medium' })
   const alt = categoryById(category).alt
   if (category && alt) p.set('categories', alt)
-  if (difficulty !== 'any') p.set('difficulties', difficulty)
   const res = await fetch(`https://the-trivia-api.com/v2/questions?${p}`)
   if (!res.ok) throw new Error(`Trivia API HTTP ${res.status}`)
   const json = (await res.json()) as TriviaApiResult[]
@@ -119,16 +118,15 @@ export type Source = 'opentdb' | 'triviaapi' | 'offline'
 /** Fetches a fresh question set from the web, falling back gracefully. */
 export async function fetchQuestions(
   category: number,
-  difficulty: Difficulty,
   amount: number,
 ): Promise<{ questions: Question[]; source: Source }> {
   try {
-    return { questions: await fromOpenTdb(category, difficulty, amount), source: 'opentdb' }
+    return { questions: await fromOpenTdb(category, amount), source: 'opentdb' }
   } catch (e) {
     console.warn('OpenTDB failed, trying The Trivia API', e)
   }
   try {
-    return { questions: await fromTriviaApi(category, difficulty, amount), source: 'triviaapi' }
+    return { questions: await fromTriviaApi(category, amount), source: 'triviaapi' }
   } catch (e) {
     console.warn('Trivia API failed, using offline pack', e)
   }

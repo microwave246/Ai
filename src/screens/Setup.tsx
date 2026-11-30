@@ -1,14 +1,8 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { CATEGORIES } from '../lib/trivia'
-import type { Difficulty, Friend, MatchSettings } from '../lib/types'
+import type { Friend, MatchSettings } from '../lib/types'
 
-const DIFFS: { id: Difficulty; label: string }[] = [
-  { id: 'any', label: 'Any' },
-  { id: 'easy', label: 'Easy' },
-  { id: 'medium', label: 'Medium' },
-  { id: 'hard', label: 'Hard' },
-]
 const LENGTHS = [5, 10, 15]
 
 export function Setup({
@@ -25,7 +19,6 @@ export function Setup({
   onBack: () => void
 }) {
   const [category, setCategory] = useState(initialCategory)
-  const [difficulty, setDifficulty] = useState<Difficulty>('any')
   const [amount, setAmount] = useState(10)
 
   return (
@@ -54,25 +47,20 @@ export function Setup({
         {CATEGORIES.map((c) => (
           <button
             key={c.id}
-            className={`cat-tile ${c.id === category ? 'sel' : ''}`}
+            className={`cat-tile ${c.id === 0 ? 'featured' : ''} ${c.id === category ? 'sel' : ''}`}
             style={{ ['--h' as string]: c.hue }}
             onClick={() => setCategory(c.id)}
           >
             <span className="cat-emoji">{c.emoji}</span>
             <span className="cat-name">{c.name}</span>
+            {c.id === 0 && <span className="cat-sub">Questions from every topic</span>}
           </button>
         ))}
       </div>
 
       <div className="setup-bar glass">
         <div className="setup-opts">
-          <div className="seg" role="radiogroup" aria-label="Difficulty">
-            {DIFFS.map((d) => (
-              <button key={d.id} className={d.id === difficulty ? 'on' : ''} onClick={() => setDifficulty(d.id)}>
-                {d.label}
-              </button>
-            ))}
-          </div>
+          <span className="setup-note">Medium difficulty</span>
           <div className="seg" role="radiogroup" aria-label="Questions">
             {LENGTHS.map((n) => (
               <button key={n} className={n === amount ? 'on' : ''} onClick={() => setAmount(n)}>
@@ -81,7 +69,7 @@ export function Setup({
             ))}
           </div>
         </div>
-        <button className="btn primary lg" disabled={!!opponent && !online} onClick={() => onStart({ category, difficulty, amount })}>
+        <button className="btn primary lg" disabled={!!opponent && !online} onClick={() => onStart({ category, difficulty: 'medium', amount })}>
           {opponent ? (online ? 'Send challenge' : 'Friend went offline') : 'Start quiz'}
         </button>
       </div>

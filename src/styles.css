@@ -356,7 +356,7 @@ h2 {
 }
 
 .page-enter {
-  animation: pageIn 0.5s var(--ease) both;
+  animation: pageIn 0.5s var(--ease) backwards;
 }
 
 @keyframes pageIn {
@@ -872,6 +872,29 @@ input:focus {
   place-items: center;
   font-weight: 800;
   font-size: 0.8rem;
+}
+
+.cat-tile.featured {
+  grid-column: span 2;
+}
+
+.cat-tile.featured .cat-name {
+  font-size: 1.1rem;
+}
+
+.cat-sub {
+  margin-top: -14px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.setup-note {
+  align-self: center;
+  padding: 0 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .cat-emoji {

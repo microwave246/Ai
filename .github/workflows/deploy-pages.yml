@@ -26,6 +26,12 @@ jobs:
           node-version: 20
       - run: npm ci
       - run: npm run build
+      - name: Build Mindclash quiz app into /quiz
+        run: |
+          cd quiz
+          npm ci
+          npm run build
+          cp -r dist ../dist/quiz
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
